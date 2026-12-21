@@ -118,7 +118,7 @@ def analyze(bundle, playbooks):
     first_err = min((ts(l.get("ts")) for l in errs if ts(l.get("ts"))), default=None)
     err_components = {l["component"] for l in errs}
     candidates = [c for c in err_components if not (ancestors(c, edges) & err_components)]
-        by_time = lambda c: min((ts(l["ts"]) for l in errs if l["component"] == c and ts(l["ts"])), default=datetime.max.replace(tzinfo=timezone.utc))
+    by_time = lambda c: min((ts(l["ts"]) for l in errs if l["component"] == c and ts(l["ts"])), default=datetime.max.replace(tzinfo=timezone.utc))
     origin = sorted(candidates, key=by_time)[0] if candidates else firing[0].get("service", "unknown")
     symptom = firing[0].get("service", "unknown")
     downstream = descendants(origin, edges)
