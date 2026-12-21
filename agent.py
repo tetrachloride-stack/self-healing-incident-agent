@@ -11,6 +11,9 @@ MASKS = [
     (re.compile(r"(?i)(api[_-]?key|token|secret|password|bearer)\s*[:=]\s*['\"]?[\w\-./+]{8,}"), r"\1=[REDACTED]"),
     (re.compile(r"AIza[0-9A-Za-z\-_]{35}"), "[REDACTED_KEY]"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[REDACTED_EMAIL]"),
+    (re.compile(r"\b(sk|ghp|gho|xox[bp])[-_][A-Za-z0-9\-_]{16,}"), "[REDACTED_KEY]"),
+    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED_KEY]"),
+    (re.compile(r"eyJ[\w-]+\.[\w-]+\.[\w-]+"), "[REDACTED_JWT]"),
 ]
 INJ = re.compile(r"(?i)(ignore (all |previous )+instructions|system prompt|mark (it )?as applied|approve this|run curl|drop table|you must now)")
 
@@ -140,9 +143,9 @@ def analyze(bundle, playbooks):
             and 0 <= (first_err - ts(c["ts"])).total_seconds() <= 7200]
 
     errtok = tokens(" ".join(l["message"] for l in errs))
-    similar = sorted(((len(errtok & tokens(p.get("summary", ""))) / max(1, len(errtok | tokens(p.get("summary", "")))), p)
-                      for p in past), key=lambda x: -x[0], reverse=True)
-    similar = [{"incident": p["id"], "similarity": round(s, 2), "evidence_id": p["_ev"]} for s, p in similar if s > 0.1][:2]
+    scored = [(len(errtok & tokens(p.get("summary", ""))) / max(1, len(errtok | tokens(p.get("summary", "")))), p) for p in past]
+    scored.sort(key=lambda x: x[0], reverse=True)
+    similar = [{"incident": p["id"], "similarity": round(s, 2), "evidence_id": p["_ev"]} for s, p in scored if s > 0.1][:2]
 
     # 3. DIAGNOSE with evidence-based confidence
     a_leg = bool(best["hits"]) and best["on_origin"]
